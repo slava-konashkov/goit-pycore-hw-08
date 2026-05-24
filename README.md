@@ -1,10 +1,10 @@
-# goit-pycore-hw-06 — Адресна книга
+# goit-pycore-hw-07 — Бот-помічник з адресною книгою
 
-Консольна реалізація адресної книги з ООП-структурою для домашнього завдання.
+Консольний бот-помічник на базі ООП-моделі адресної книги з підтримкою днів народження та нагадувань на найближчий тиждень.
 
 ## Опис
 
-Проєкт реалізує базову модель адресної книги з валідацією даних та CRUD-операціями над контактами і телефонами. У наступному ДЗ ця логіка буде розширена до повноцінного бота-помічника.
+Проєкт розширює адресну книгу з попереднього ДЗ до повноцінного інтерактивного бота. Бот зчитує команди з консолі, зберігає контакти та телефони, дозволяє додавати дні народження й автоматично формує список привітань на наступні 7 днів (з переносом вихідних на понеділок).
 
 ## Структура класів
 
@@ -13,8 +13,9 @@
 | `Field` | Базовий клас для всіх полів запису. Зберігає значення в атрибуті `value`. |
 | `Name` | Ім'я контакту. Обов'язкове поле, не може бути порожнім. |
 | `Phone` | Телефон. Валідація: рівно **10 цифр**, інакше `ValueError`. |
-| `Record` | Один контакт: один `Name` + список об'єктів `Phone`. |
-| `AddressBook` | Колекція записів на базі `collections.UserDict`. |
+| `Birthday` | День народження. Формат вводу — `DD.MM.YYYY`, зберігається як `datetime.date`. |
+| `Record` | Один контакт: `Name`, список `Phone` та опціональний `Birthday`. |
+| `AddressBook` | Колекція записів на базі `collections.UserDict` з пошуком найближчих днів народження. |
 
 ## API
 
@@ -24,12 +25,36 @@
 - `remove_phone(phone: str)` — видаляє телефон за рядковим значенням.
 - `edit_phone(old: str, new: str)` — замінює телефон; кидає `ValueError`, якщо старого немає.
 - `find_phone(phone: str) -> Phone | None` — повертає об'єкт `Phone` або `None`.
+- `add_birthday(birthday: str)` — додає день народження у форматі `DD.MM.YYYY`.
 
 ### `AddressBook`
 
 - `add_record(record: Record)` — додає запис у книгу (ключ — ім'я).
 - `find(name: str) -> Record | None` — пошук запису за іменем.
 - `delete(name: str)` — видаляє запис за іменем.
+- `get_upcoming_birthdays(days: int = 7) -> list[dict]` — повертає список контактів, яких треба привітати протягом наступних `days` днів. Якщо день народження припадає на суботу чи неділю — дата привітання переноситься на понеділок.
+
+## Команди бота
+
+| Команда | Опис |
+|---------|------|
+| `hello` | Привітання від бота. |
+| `add [ім'я] [телефон]` | Додати новий контакт або телефон до існуючого. |
+| `change [ім'я] [старий] [новий]` | Замінити телефон контакту. |
+| `phone [ім'я]` | Показати телефони контакту. |
+| `all` | Показати всі контакти. |
+| `add-birthday [ім'я] [DD.MM.YYYY]` | Додати день народження. |
+| `show-birthday [ім'я]` | Показати день народження. |
+| `birthdays` | Список привітань на найближчі 7 днів. |
+| `close` / `exit` | Завершити роботу. |
+
+## Обробка помилок
+
+Усі команди обгорнуті в декоратор `@input_error`, який перетворює винятки на дружні повідомлення:
+
+- `KeyError` → `Contact not found.`
+- `ValueError` → текст помилки валідації (наприклад, `Phone number must consist of exactly 10 digits` або `Invalid date format. Use DD.MM.YYYY`).
+- `IndexError` → `Enter the argument for the command.`
 
 ## Запуск
 
@@ -39,38 +64,30 @@
 python3 main.py
 ```
 
-## Очікуваний вивід
+## Приклад сесії
 
 ```
-Contact name: John, phones: 1234567890; 5555555555
-Contact name: Jane, phones: 9876543210
-Contact name: John, phones: 1112223333; 5555555555
-John: 5555555555
-```
-
-## Приклад використання
-
-```python
-from main import AddressBook, Record
-
-book = AddressBook()
-
-john = Record("John")
-john.add_phone("1234567890")
-john.add_phone("5555555555")
-book.add_record(john)
-
-book.find("John").edit_phone("1234567890", "1112223333")
-print(book.find("John"))
-# Contact name: John, phones: 1112223333; 5555555555
-
-book.delete("John")
+Welcome to the assistant bot!
+Enter a command: hello
+How can I help you?
+Enter a command: add John 1234567890
+Contact added.
+Enter a command: add-birthday John 15.06.1990
+Birthday added.
+Enter a command: show-birthday John
+15.06.1990
+Enter a command: all
+Contact name: John, phones: 1234567890, birthday: 15.06.1990
+Enter a command: birthdays
+John: 15.06.2026
+Enter a command: exit
+Good bye!
 ```
 
 ## Структура проєкту
 
 ```
-goit-pycore-hw-06/
-├── main.py      # реалізація класів + демо-сценарій
+goit-pycore-hw-07/
+├── main.py      # класи адресної книги + бот
 └── README.md
 ```
